@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advanced Data Synchronization System By Yash</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #111827; 
+            color: #f3f4f6; 
+        }
+        .card {
+            background-color: #1f2937; 
+            border: 1px solid #374151; 
+            transition: all 0.2s ease-in-out;
+        }
+        .btn {
+            transition: all 0.2s ease-in-out;
+        }
+        .log-entry {
+            border-left: 2px solid #4b5563; 
+            animation: fadeIn 0.5s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #1f2937; }
+        ::-webkit-scrollbar-thumb { background: #4b5563; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #6b7280; }
+        .config-panel fieldset { border-color: #374151; }
+        .config-panel legend { color: #9ca3af; }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+    <div class="max-w-7xl mx-auto">
+        
+        <div class="text-center mb-8">
+            <h1 class="text-3xl md:text-4xl font-bold text-white">Advanced Data Synchronization System By Yash</h1>
+            <p class="text-gray-400 mt-2">Bidirectional Sync, Conflict Resolution, and Scheduling</p>
+            <p class="text-xs text-gray-500 mt-2">User ID: <span id="userId" class="font-mono">loading...</span></p>
+        </div>
+
+        
+        <div id="config-panel" class="bg-gray-800 border border-gray-700 rounded-lg p-6 mb-8 space-y-6">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                
+                <fieldset class="border rounded-lg p-4">
+                    <legend class="text-sm font-medium px-1">Sync Configuration</legend>
+                    <div class="space-y-3">
+                        <div>
+                            <label for="sync-direction" class="block text-sm font-medium text-gray-300 mb-1">Direction</label>
+                            <select id="sync-direction" class="w-full bg-gray-700 border border-gray-600 rounded-md shadow-sm py-2 px-3 text-white focus:outline-none focus:ring-indigo-500 focus:border-indigo-500">
+                                <option value="both">Bidirectional</option>
+                                <option value="local-to-cloud">Local to Cloud</option>
+                                <option value="cloud-to-local">Cloud to Local</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="conflict-resolution" class="block text-sm font-medium text-gray-300 mb-1">Conflict Resolution</label>
+                            <select id="conflict-resolution" class="w-full bg-gray-700 border border-gray-600 rounded-md shadow-sm py-2 px-3 text-white focus:outline-none focus:ring-indigo-500 focus:border-indigo-500">
+                                <option value="last-write-wins">Last Write Wins</option>
+                                <option value="cloud-wins">Cloud Always Wins</option>
+                                <option value="local-wins">Local Always Wins</option>
+                            </select>
+                        </div>
+                    </div>
+                </fieldset>
+
+                
+                <fieldset class="border rounded-lg p-4">
+                    <legend class="text-sm font-medium px-1">Scheduling</legend>
+                    <div class="space-y-3">
+                        <div>
+                            <label for="sync-interval" class="block text-sm font-medium text-gray-300 mb-1">Interval (seconds)</label>
+                            <input type="number" id="sync-interval" placeholder="e.g., 30" class="w-full bg-gray-700 border border-gray-600 rounded-md shadow-sm py-2 px-3 text-white">
+                        </div>
+                        <div class="flex items-center gap-2">
+                           <button id="start-sync-btn" class="w-full btn bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-4 rounded-md">Start</button>
+                           <button id="stop-sync-btn" class="w-full btn bg-red-600 hover:bg-red-700 text-white font-bold py-2 px-4 rounded-md" disabled>Stop</button>
+                        </div>
+                    </div>
+                </fieldset>
+                
+                
+                <fieldset class="border rounded-lg p-4">
+                    <legend class="text-sm font-medium px-1">Manual Controls</legend>
+                     <div class="space-y-3 pt-1">
+                        <button id="manual-sync-btn" class="w-full btn bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-4 rounded-md">Sync Now</button>
+                        <button id="clear-all-btn" class="w-full btn bg-gray-600 hover:bg-gray-700 text-white font-bold py-2 px-4 rounded-md">Clear All Data</button>
+                        <p id="sync-status" class="text-center text-sm font-medium text-gray-400 pt-2">Status: Idle</p>
+                    </div>
+                </fieldset>
+            </div>
+        </div>
+        
+        
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            
+            <div data-source="local">
+                <h2 class="text-2xl font-semibold mb-4 text-cyan-400 flex items-center gap-2">Local Client Data</h2>
+                <div class="card p-4 mb-6">
+                    <h3 class="font-semibold text-lg mb-3">Add/Update Local Data</h3>
+                    <form id="local-form" class="space-y-3">
+                        <input type="hidden" id="local-item-id">
+                        <input type="text" id="local-item-name" required placeholder="Item Name" class="mt-1 block w-full bg-gray-700 border border-gray-600 rounded-md py-2 px-3 text-white">
+                        <input type="number" id="local-item-value" required placeholder="Value" class="mt-1 block w-full bg-gray-700 border border-gray-600 rounded-md py-2 px-3 text-white">
+                        <div class="flex gap-4">
+                            <button type="submit" id="local-submit-btn" class="w-full btn bg-cyan-600 hover:bg-cyan-700 text-white font-bold py-2 px-4 rounded-md">Add Item</button>
+                            <button type="button" id="local-cancel-btn" class="w-full btn bg-gray-500 hover:bg-gray-600 text-white font-bold py-2 px-4 rounded-md hidden">Cancel</button>
+                        </div>
+                    </form>
+                </div>
+                <div id="local-data-container" class="space-y-3"></div>
+            </div>
+
+            
+            <div data-source="cloud">
+                <h2 class="text-2xl font-semibold mb-4 text-violet-400 flex items-center gap-2">Cloud Server Data</h2>
+                 <div class="card p-4 mb-6">
+                    <h3 class="font-semibold text-lg mb-3">Add/Update Cloud Data</h3>
+                    <form id="cloud-form" class="space-y-3">
+                        <input type="hidden" id="cloud-item-id">
+                        <input type="text" id="cloud-item-name" required placeholder="Item Name" class="mt-1 block w-full bg-gray-700 border border-gray-600 rounded-md py-2 px-3 text-white">
+                        <input type="number" id="cloud-item-value" required placeholder="Value" class="mt-1 block w-full bg-gray-700 border border-gray-600 rounded-md py-2 px-3 text-white">
+                        <div class="flex gap-4">
+                            <button type="submit" id="cloud-submit-btn" class="w-full btn bg-violet-600 hover:bg-violet-700 text-white font-bold py-2 px-4 rounded-md">Add Item</button>
+                            <button type="button" id="cloud-cancel-btn" class="w-full btn bg-gray-500 hover:bg-gray-600 text-white font-bold py-2 px-4 rounded-md hidden">Cancel</button>
+                        </div>
+                    </form>
+                </div>
+                <div id="cloud-data-container" class="space-y-3"></div>
+            </div>
+        </div>
+
+        
+        <div class="mt-8">
+            <h2 class="text-2xl font-semibold mb-4 text-gray-300">Synchronization Log</h2>
+            <div id="log-container" class="bg-gray-900 border border-gray-700 rounded-lg p-4 h-64 overflow-y-auto space-y-2 font-mono text-sm"></div>
+        </div>
+    </div>
+
+    
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, collection, onSnapshot, getDocs, addDoc, setDoc, updateDoc, deleteDoc, writeBatch, query, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-advanced-sync-app';
+        const el = (id) => document.getElementById(id);
+        const DOM = {
+            userId: el('userId'), syncDirection: el('sync-direction'), conflictResolution: el('conflict-resolution'),
+            syncInterval: el('sync-interval'), startSyncBtn: el('start-sync-btn'), stopSyncBtn: el('stop-sync-btn'),
+            manualSyncBtn: el('manual-sync-btn'), clearAllBtn: el('clear-all-btn'), syncStatus: el('sync-status'),
+            local: { form: el('local-form'), id: el('local-item-id'), name: el('local-item-name'), value: el('local-item-value'), submitBtn: el('local-submit-btn'), cancelBtn: el('local-cancel-btn'), container: el('local-data-container') },
+            cloud: { form: el('cloud-form'), id: el('cloud-item-id'), name: el('cloud-item-name'), value: el('cloud-item-value'), submitBtn: el('cloud-submit-btn'), cancelBtn: el('cloud-cancel-btn'), container: el('cloud-data-container') },
+            logContainer: el('log-container')
+        };
+        
+        
+        let db, auth, userId = null, localCollectionRef, cloudCollectionRef;
+        let lastSyncTimestamp = null;
+        let syncIntervalId = null;
+        let isSyncing = false;
+        let isFirebaseInitialized = false;
+
+        
+        function log(message, type = 'info') {
+            const colors = { info: 'text-gray-400', success: 'text-green-400', error: 'text-red-400', sync: 'text-yellow-400', conflict: 'text-orange-400' };
+            const entry = document.createElement('p');
+            entry.className = `log-entry p-1 pl-3 border-l-2 ${colors[type] || colors.info} border-current`;
+            entry.textContent = `[${new Date().toLocaleTimeString()}] ${message}`;
+            DOM.logContainer.appendChild(entry);
+            DOM.logContainer.scrollTop = DOM.logContainer.scrollHeight;
+        }
+
+        
+        function renderData(container, data, source) {
+            container.innerHTML = data.length ? '' : `<p class="text-gray-500">No ${source} data.</p>`;
+            data.sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+            data.forEach(item => {
+                const card = document.createElement('div');
+                card.className = 'card p-3 rounded-lg';
+                const modifiedDate = item.modifiedAt?.toDate ? item.modifiedAt.toDate().toLocaleString() : 'N/A';
+                card.innerHTML = `
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <p class="font-bold text-white">${item.name}</p>
+                            <p class="text-sm text-gray-400">Value: ${item.value}</p>
+                            <p class="text-xs text-gray-500 font-mono pt-1" title="Document ID">ID: ${item.id}</p>
+                        </div>
+                        <div class="flex gap-2">
+                            <button data-id="${item.id}" data-name="${item.name}" data-value="${item.value}" class="edit-btn btn text-sm bg-gray-600 hover:bg-gray-500 text-white py-1 px-3 rounded-md">Edit</button>
+                            <button data-id="${item.id}" class="delete-btn btn text-sm bg-red-700 hover:bg-red-600 text-white py-1 px-3 rounded-md">Delete</button>
+                        </div>
+                    </div>
+                    <div class="text-xs text-gray-500 mt-2 pt-2 border-t border-gray-700">
+                        Modified: ${modifiedDate}
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        
+        async function synchronize() {
+            if (!isFirebaseInitialized) {
+                log('Cannot sync. Firebase is not initialized.', 'error');
+                return;
+            }
+            if (isSyncing) {
+                log('Sync already in progress. Skipping.', 'info');
+                return;
+            }
+            isSyncing = true;
+            DOM.syncStatus.textContent = 'Status: Syncing...';
+            log('----------- Starting Sync Cycle -----------', 'sync');
+
+            const direction = DOM.syncDirection.value;
+            const conflictPolicy = DOM.conflictResolution.value;
+
+            try {
+                const [localSnapshot, cloudSnapshot] = await Promise.all([getDocs(localCollectionRef), getDocs(cloudCollectionRef)]);
+                const localData = new Map(localSnapshot.docs.map(doc => [doc.id, { id: doc.id, ...doc.data() }]));
+                const cloudData = new Map(cloudSnapshot.docs.map(doc => [doc.id, { id: doc.id, ...doc.data() }]));
+
+                const localBatch = writeBatch(db);
+                const cloudBatch = writeBatch(db);
+                const allIds = new Set([...localData.keys(), ...cloudData.keys()]);
+
+                for (const id of allIds) {
+                    const localDoc = localData.get(id);
+                    const cloudDoc = cloudData.get(id);
+
+                    if (localDoc && !cloudDoc) {
+                        if (direction !== 'cloud-to-local') {
+                            log(`New local doc '${localDoc.name}'. Syncing to cloud.`, 'sync');
+                            cloudBatch.set(doc(cloudCollectionRef, id), localDoc);
+                        }
+                    } else if (!localDoc && cloudDoc) {
+                        if (direction !== 'local-to-cloud') {
+                            log(`New cloud doc '${cloudDoc.name}'. Syncing to local.`, 'sync');
+                            localBatch.set(doc(localCollectionRef, id), cloudDoc);
+                        }
+                    } else if (localDoc && cloudDoc) {
+                        if (!localDoc.modifiedAt || !cloudDoc.modifiedAt) continue;
+                        const localTime = localDoc.modifiedAt.toMillis();
+                        const cloudTime = cloudDoc.modifiedAt.toMillis();
+
+                        if (localTime === cloudTime) continue;
+
+                        const isConflict = lastSyncTimestamp && localTime > lastSyncTimestamp.toMillis() && cloudTime > lastSyncTimestamp.toMillis();
+
+                        if (isConflict) {
+                            log(`CONFLICT on '${localDoc.name}'. Policy: ${conflictPolicy}.`, 'conflict');
+                            if (conflictPolicy === 'cloud-wins') {
+                                log(`Resolution: Cloud wins. Updating local.`, 'conflict');
+                                localBatch.set(doc(localCollectionRef, id), cloudDoc);
+                            } else if (conflictPolicy === 'local-wins') {
+                                log(`Resolution: Local wins. Updating cloud.`, 'conflict');
+                                cloudBatch.set(doc(cloudCollectionRef, id), localDoc);
+                            } else { 
+                                if (cloudTime > localTime) {
+                                    log(`Resolution: Cloud is newer. Updating local.`, 'conflict');
+                                    localBatch.set(doc(localCollectionRef, id), cloudDoc);
+                                } else {
+                                    log(`Resolution: Local is newer. Updating cloud.`, 'conflict');
+                                    cloudBatch.set(doc(cloudCollectionRef, id), localDoc);
+                                }
+                            }
+                        } else {
+                            if (localTime > cloudTime && direction !== 'cloud-to-local') {
+                                log(`'${localDoc.name}' updated locally. Syncing to cloud.`, 'sync');
+                                cloudBatch.set(doc(cloudCollectionRef, id), localDoc);
+                            } else if (cloudTime > localTime && direction !== 'local-to-cloud') {
+                                log(`'${cloudDoc.name}' updated on cloud. Syncing to local.`, 'sync');
+                                localBatch.set(doc(localCollectionRef, id), cloudDoc);
+                            }
+                        }
+                    }
+                }
+                
+                await Promise.all([localBatch.commit(), cloudBatch.commit()]);
+                lastSyncTimestamp = new Date();
+                log('----------- Sync Cycle Complete -----------', 'success');
+
+            } catch (error) {
+                console.error("Sync failed:", error);
+                log(`Sync failed: ${error.message}`, 'error');
+            } finally {
+                isSyncing = false;
+                DOM.syncStatus.textContent = syncIntervalId ? `Status: Running every ${DOM.syncInterval.value}s` : 'Status: Idle';
+            }
+        }
+        
+        
+        function setupDataHandlers(source) {
+            const ui = DOM[source];
+            const collectionRef = source === 'local' ? localCollectionRef : cloudCollectionRef;
+
+            ui.form.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                if (!isFirebaseInitialized) {
+                    log('Cannot save data. Firebase is not initialized.', 'error');
+                    return;
+                }
+                const id = ui.id.value;
+                const data = { name: ui.name.value.trim(), value: parseFloat(ui.value.value), modifiedAt: serverTimestamp() };
+                
+                if (!data.name || isNaN(data.value)) return;
+
+                try {
+                    if (id) {
+                        await updateDoc(doc(collectionRef, id), data);
+                        log(`Updated item '${data.name}' on ${source}.`, 'success');
+                    } else {
+                        await addDoc(collectionRef, data);
+                        log(`Added new item '${data.name}' on ${source}.`, 'success');
+                    }
+                    resetForm(source);
+                } catch (error) {
+                    log(`Error saving to ${source}: ${error.message}`, 'error');
+                }
+            });
+
+            ui.container.addEventListener('click', async (e) => {
+                const target = e.target.closest('button');
+                if (!target) return;
+                
+                const id = target.dataset.id;
+                if (target.classList.contains('edit-btn')) {
+                    ui.id.value = id;
+                    ui.name.value = target.dataset.name;
+                    ui.value.value = target.dataset.value;
+                    ui.submitBtn.textContent = 'Update Item';
+                    ui.cancelBtn.classList.remove('hidden');
+                    ui.name.focus();
+                } else if (target.classList.contains('delete-btn')) {
+                    if (!isFirebaseInitialized) {
+                       log('Cannot delete. Firebase is not initialized.', 'error');
+                       return;
+                    }
+                    try {
+                        await deleteDoc(doc(collectionRef, id));
+                        log(`Deleted item ${id} from ${source}.`, 'success');
+                    } catch (error) {
+                        log(`Error deleting item ${id} from ${source}: ${error.message}`, 'error');
+                        console.error(`Error deleting item ${id} from ${source}:`, error);
+                    }
+                }
+            });
+
+            ui.cancelBtn.addEventListener('click', () => resetForm(source));
+        }
+
+        function resetForm(source) {
+            DOM[source].form.reset();
+            DOM[source].id.value = '';
+            DOM[source].submitBtn.textContent = 'Add Item';
+            DOM[source].cancelBtn.classList.add('hidden');
+        }
+
+      
+        function setupEventListeners() {
+            DOM.startSyncBtn.addEventListener('click', () => {
+                const interval = parseInt(DOM.syncInterval.value, 10);
+                if (!interval || interval < 5) {
+                    log('Please enter an interval of at least 5 seconds.', 'error');
+                    return;
+                }
+                if (syncIntervalId) clearInterval(syncIntervalId);
+                
+                synchronize(); 
+                syncIntervalId = setInterval(synchronize, interval * 1000);
+                
+                DOM.startSyncBtn.disabled = true;
+                DOM.stopSyncBtn.disabled = false;
+                DOM.manualSyncBtn.disabled = true;
+                DOM.syncStatus.textContent = `Status: Running every ${interval}s`;
+                log(`Scheduled sync started. Interval: ${interval} seconds.`, 'info');
+            });
+
+            DOM.stopSyncBtn.addEventListener('click', () => {
+                if (syncIntervalId) clearInterval(syncIntervalId);
+                syncIntervalId = null;
+                DOM.startSyncBtn.disabled = false;
+                DOM.stopSyncBtn.disabled = true;
+                DOM.manualSyncBtn.disabled = false;
+                DOM.syncStatus.textContent = 'Status: Idle';
+                log('Scheduled sync stopped.', 'info');
+            });
+
+            DOM.manualSyncBtn.addEventListener('click', synchronize);
+
+            DOM.clearAllBtn.addEventListener('click', async () => {
+                if (!isFirebaseInitialized) {
+                    log('Cannot clear data. Firebase is not initialized.', 'error');
+                    return;
+                }
+                log('Clearing all data...', 'info');
+                try {
+                    const [localSnapshot, cloudSnapshot] = await Promise.all([getDocs(localCollectionRef), getDocs(cloudCollectionRef)]);
+                    const localBatch = writeBatch(db);
+                    const cloudBatch = writeBatch(db);
+                    localSnapshot.forEach(doc => localBatch.delete(doc.ref));
+                    cloudSnapshot.forEach(doc => cloudBatch.delete(doc.ref));
+                    await Promise.all([localBatch.commit(), cloudBatch.commit()]);
+                    log('All data cleared.', 'success');
+                } catch(error) {
+                    log(`Error clearing data: ${error.message}`, 'error');
+                    console.error('Error clearing data:', error);
+                }
+            });
+
+            setupDataHandlers('local');
+            setupDataHandlers('cloud');
+        }
+
+        function initializeFirebase(firebaseConfig) {
+            log('Firebase config found. Initializing application...');
+            try {
+                const app = initializeApp(firebaseConfig);
+                db = getFirestore(app);
+                auth = getAuth(app);
+                isFirebaseInitialized = true;
+
+                onAuthStateChanged(auth, (user) => {
+                    if (!user) return;
+                    userId = user.uid;
+                    DOM.userId.textContent = userId;
+                    log(`Authenticated with user ID: ${userId}`, 'success');
+
+                    const basePath = `/artifacts/${appId}/users/${userId}`;
+                    localCollectionRef = collection(db, `${basePath}/local_data_adv`);
+                    cloudCollectionRef = collection(db, `${basePath}/cloud_data_adv`);
+
+                    onSnapshot(query(localCollectionRef), snap => renderData(DOM.local.container, snap.docs.map(d => ({ id: d.id, ...d.data() })), 'local'));
+                    onSnapshot(query(cloudCollectionRef), snap => renderData(DOM.cloud.container, snap.docs.map(d => ({ id: d.id, ...d.data() })), 'cloud'));
+
+                    setupEventListeners();
+                    log('System ready.', 'success');
+                });
+
+                const token = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+                if (token) {
+                    signInWithCustomToken(auth, token);
+                } else {
+                    signInAnonymously(auth);
+                }
+
+            } catch (error) {
+                console.error("Initialization failed:", error);
+                log(`Initialization failed: ${error.message}`, 'error');
+                isFirebaseInitialized = false;
+            }
+        }
+
+        function waitForConfigAndInit() {
+            log('System Initializing... Waiting for Firebase config...');
+            const maxWaitTime = 5000; 
+            const pollInterval = 100; 
+            let elapsedTime = 0;
+
+            const intervalId = setInterval(() => {
+                if (typeof __firebase_config !== 'undefined' && __firebase_config !== '{}') {
+                    clearInterval(intervalId);
+                    initializeFirebase(JSON.parse(__firebase_config));
+                } else {
+                    elapsedTime += pollInterval;
+                    if (elapsedTime >= maxWaitTime) {
+                        clearInterval(intervalId);
+                        log('Environment config not found. Using hardcoded fallback config.', 'info');
+                        //removed for security purpose
+                        const defaultConfig = {
+                            apiKey: "own api key",
+                            authDomain: "own authDomain",
+                            projectId: "own storageBucket",
+                            storageBucket: "own storageBucket",
+                            messagingSenderId: "own storageBucket",
+                            appId: "own storageBucket"
+                        };
+                        initializeFirebase(defaultConfig);
+                    }
+                }
+            }, pollInterval);
+        }
+
+        waitForConfigAndInit();
+
+    </script>
+</body>
+</html>
